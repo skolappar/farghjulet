@@ -29,10 +29,19 @@ const { feedback, finish, tone } = G;
 
 // 1. mixing paint (subtractive): which colours make the target
 const PAINT = { röd: '#d62828', gul: '#f6d32d', blå: '#2f5fb5', vit: '#ffffff', svart: '#222' };
-const RESULT = (set) => { const k = [...set].sort().join('+');
-  return ({ 'gul+röd': ['orange', '#f07c1b'], 'blå+gul': ['grönt', '#2e9e4f'], 'blå+röd': ['lila', '#7b3fa0'], 'blå+gul+röd': ['brunt', '#6b4a2b'],
-    'röd+vit': ['rosa', '#f29bb0'], 'blå+vit': ['ljusblått', '#8fb8ea'], 'svart+vit': ['grått', '#8c8c8c'], 'röd+svart': ['mörkrött', '#6e1414'] })[k]
-    || (set.size === 1 ? [[...set][0], PAINT[[...set][0]]] : ['något grumligt', '#8a7f72']); };
+// what a bowl turns into: the colours mixed, then white makes it lighter and black darker
+const MIXES = { röd: ['rött', '#d62828'], gul: ['gult', '#f6d32d'], blå: ['blått', '#2f5fb5'], 'gul+röd': ['orange', '#f07c1b'], 'blå+gul': ['grönt', '#2e9e4f'],
+  'blå+röd': ['lila', '#7b3fa0'], 'blå+gul+röd': ['brunt', '#6b4a2b'] };
+const LIGHT = { röd: ['rosa', '#f29bb0'], gul: ['ljusgult', '#faeb9a'], blå: ['ljusblått', '#8fb8ea'], 'gul+röd': ['ljusorange', '#f8bd8a'], 'blå+gul': ['ljusgrönt', '#93d2a3'],
+  'blå+röd': ['ljuslila', '#c3a2d6'], 'blå+gul+röd': ['ljusbrunt', '#b39a80'] };
+const DARK = { röd: ['mörkrött', '#6e1414'], gul: ['olivgrönt', '#77701f'], blå: ['mörkblått', '#1b2f5c'], 'gul+röd': ['brunorange', '#8a4a1a'], 'blå+gul': ['mörkgrönt', '#1f5a30'],
+  'blå+röd': ['mörklila', '#43224f'], 'blå+gul+röd': ['mörkbrunt', '#3b2a1a'] };
+const RESULT = (set) => {
+  const base = [...set].filter((c) => c !== 'vit' && c !== 'svart').sort().join('+'); const w = set.has('vit'); const s = set.has('svart');
+  if (!base) return w && s ? ['grått', '#8c8c8c'] : w ? ['vitt', '#ffffff'] : ['svart', '#222'];
+  if (w && s) return ['något grumligt', '#8a7f72'];
+  return (w ? LIGHT : s ? DARK : MIXES)[base];
+};
 function startMix() {
   const goals = [['orange', 'gul+röd', 'Gult och rött blir orange – en sekundärfärg.'], ['grönt', 'blå+gul', 'Blått och gult blir grönt.'], ['lila', 'blå+röd', 'Rött och blått blir lila.'],
     ['rosa', 'röd+vit', 'Vitt gör färgen ljusare: rött + vitt = rosa.'], ['brunt', 'blå+gul+röd', 'Alla tre primärfärgerna blir brunt.']];
@@ -40,7 +49,7 @@ function startMix() {
   const tubes = $('tubes'); tubes.innerHTML = '';
   for (const [name, hex] of Object.entries(PAINT)) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.style.background = hex; if (name === 'vit') { b.style.color = '#333'; b.style.textShadow = 'none'; }
     b.onclick = () => { bowl.add(name); tone(300 + bowl.size * 120, 0.1, 0.12); paint(); }; tubes.append(b); }
-  const paint = () => { const [, hex] = bowl.size ? RESULT(bowl) : ['', '#fff']; $('paint').setAttribute('fill', hex); $('in-bowl').innerHTML = [...bowl].map((n) => `<span title="${n}" style="color:${PAINT[n]}">●</span>`).join(''); };
+  const paint = () => { const [, hex] = bowl.size ? RESULT(bowl) : ['', '#fff']; $('paint').setAttribute('fill', hex); $('in-bowl').innerHTML = [...bowl].map((n) => `<span title="${n}" style="color:${PAINT[n]}${n === 'vit' ? ';-webkit-text-stroke:1px #9a8f80' : ''}">●</span>`).join(''); };
   const show = () => { bowl = new Set(); missed = false; paint(); $('mix-count').textContent = `${i + 1}/${goals.length}`; $('mix-task').innerHTML = `Blanda <b>${goals[i][0]}</b> i skålen.`; $('mix-fb').textContent = ''; $('mix-go').disabled = false; };
   $('mix-empty').onclick = () => { bowl = new Set(); paint(); };
   $('mix-go').onclick = () => { const k = [...bowl].sort().join('+');
